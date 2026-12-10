@@ -38,7 +38,10 @@ test('Tela API polls, saves video only on success and releases the remote artifa
     requests.push([req.method, req.url, Buffer.concat(body).toString()]);
     const json = (value, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(value)); };
     if (req.url === '/health') return json({ status: 'ok', version: '0.5.18' });
-    if (req.method === 'POST') return json({ id: 'vid_test' }, 202);
+    if (req.method === 'POST') {
+      res.setHeader('X-Tela-Request-Id', 'abcdef0123456789abcdef0123456789');
+      return json({ id: 'vid_test' }, 202);
+    }
     if (req.method === 'DELETE') return json({ deleted: true });
     if (req.url.endsWith('/content')) { res.writeHead(200, { 'Content-Type': 'video/mp4' }); return res.end('test mp4'); }
     if (fail) return json({ status: 'failed', error: { message: 'GPU out of memory' } });
@@ -54,7 +57,9 @@ test('Tela API polls, saves video only on success and releases the remote artifa
   const output = path.join(root, 'nested', 'shot.mp4');
   const progress = [];
   const body = { prompt: 'hello', frames: 90, refs: ['data:image/png;base64,eA=='], first_frame: 'data:image/png;base64,eQ==' };
-  const id = await renderTelaVideo(cfg, body, output, { pollMs: 1, onProgress: item => progress.push(item.status) });
+  const receipts = [];
+  const id = await renderTelaVideo(cfg, body, output, { pollMs: 1, onProgress: item => progress.push(item.status), onReceived: receipt => receipts.push(receipt) });
+  assert.deepEqual(receipts, ['abcdef0123456789abcdef0123456789']);
   assert.equal(id, 'vid_test');
   assert.deepEqual(JSON.parse(requests.find(([method]) => method === 'POST')[2]), body);
   assert.deepEqual(progress, ['queued', 'in_progress']);

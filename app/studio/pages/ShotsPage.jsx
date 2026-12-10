@@ -26,6 +26,20 @@ const SHOT_MODE_OPTIONS = [
 export default function ShotsPage({ projectId, chapters = [], cursorId, onCursorChange, running = false, jobs = [], onRefresh, readOnly = false, canEdit = true, canGenerate = true, canExport = true, features = {} }) {
   const toast = useToast();
   const [shots, setShots] = useState([]);
+  const [selectedShots, setSelectedShots] = useState([]);
+  useEffect(() => { setSelectedShots([]); }, [projectId]);
+
+  async function generateSelected() {
+    if (!selectedShots.length) return;
+    setSubmitting('batch');
+    try {
+      await api.post('/api/projects/' + projectId + '/shots/generate-selected', { shotIds: selectedShots });
+      toast.success('已加入任务队列，将按分镜顺序生成并保留旧候选');
+      setSelectedShots([]);
+      onRefresh?.();
+    } catch (e) { toast.error(e.message); }
+    finally { setSubmitting(null); }
+  }
   const [assets, setAssets] = useState([]);
   const [project, setProject] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -513,6 +527,16 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
         actions={
           canGenerate || canExport ? (
             <>
+              {canGenerate && !readOnly ? (
+                <>
+                  <Button size="md" disabled={running || !!submitting || !shown.length}
+                    onClick={() => setSelectedShots(shown.every(s => selectedShots.includes(s.id)) ? [] : shown.map(s => s.id))}>
+                    全选 / 清空
+                  </Button>
+                  <Button variant="primary" size="md" disabled={running || !!submitting || !selectedShots.length}
+                    onClick={generateSelected}>连续生成所选（{selectedShots.length}）</Button>
+                </>
+              ) : null}
               {canExport && features.buttons?.export !== false ? (
                 <CostButton
                   variant="primary"
@@ -632,6 +656,9 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
                 ) : null}
                 <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
+                    {canGenerate && !readOnly ? <input type="checkbox" aria-label={'选择分镜 ' + s.idx}
+                      checked={selectedShots.includes(s.id)} disabled={running || !!submitting}
+                      onChange={e => setSelectedShots(ids => e.target.checked ? [...ids, s.id] : ids.filter(id => id !== s.id))} /> : null}
                     <span className="flex h-7 min-w-[34px] items-center justify-center rounded-md border border-[var(--line)] bg-white/[0.03] px-1.5 font-mono text-[10.5px] text-[var(--fg-3)]">
                       #{String(s.idx).padStart(2, '0')}
                     </span>

@@ -4,6 +4,7 @@ import { Badge, Button, EmptyState, Progress } from './ui.jsx';
 import { JobTypeIcon } from './visuals.jsx';
 import { jobStageLabel, jobStagePercent } from './ProgressPanel.jsx';
 import { CANCELLABLE, JOB_LABEL, JOB_STATUS_META, fmtDuration, fmtRelative } from '../lib/format.js';
+import { fileUrl } from '../lib/format.js';
 
 const KIND_LABEL = {
   t2i: '资产图', i2i: '资产图', image: '资产图',
@@ -178,6 +179,25 @@ export default function TaskDrawer({
                   {j.error}
                 </p>
               ) : null}
+              {(cp.outputs || []).map((out, index) => (
+                <div key={out.path + index} className="rounded-lg border border-[var(--line)] p-2">
+                  <p className="text-[11px]">{out.label}</p>
+                  <video controls preload="none" src={fileUrl(j.projectId, out.path)} className="mt-2 w-full rounded" />
+                  <a className="text-[12px] text-[var(--accent)]" href={fileUrl(j.projectId, out.path)} download>下载视频</a>
+                </div>
+              ))}
+              {(cp.requests || []).map((request, index) => (
+                <details key={request.path + index} className="rounded-lg border border-[var(--line)] p-2 text-[11px]">
+                  <summary>{request.label} · 参数及参考文件</summary>
+                  <a className="block py-1 text-[var(--accent)]" href={fileUrl(j.projectId, request.path)} target="_blank" rel="noreferrer">查看完整请求参数 JSON</a>
+                  {(request.files || []).map(file => (
+                    <a key={file.path} className="block py-1 text-[var(--accent)]" href={fileUrl(j.projectId, file.path)} target="_blank" rel="noreferrer">{file.filename} · {file.mime} · {file.bytes} 字节</a>
+                  ))}
+                </details>
+              ))}
+              {(cp.receipts || []).map(receipt => (
+                <p key={receipt.id} className="text-[11px] text-[var(--fg-3)]">{receipt.label}：{receipt.id}</p>
+              ))}
             </div>
           );
         })

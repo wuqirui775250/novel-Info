@@ -42,3 +42,20 @@ docker build --build-arg NEXT_PUBLIC_IC_BASE_PATH=/novel \
 python3 scripts/deploy-built-image.py --image novel-info:<版本> --revision <功能提交SHA>
 python3 scripts/deploy-built-image.py --image novel-info:<版本> --revision <功能提交SHA> --apply
 ```
+
+
+## 完整 Python 启动入口与重启恢复
+
+GPU 实例请直接运行：
+
+```text
+python3 /root/tela-stage/work/start-tela-web.py
+```
+
+该入口同时启动并检查 8188 网关、8765 原生 API、模型就绪状态和私有请求归档。重复运行会复用已有服务；网关内的 Python 监测器会在原生 API 异常退出后按退避策略重新启动。两个旧 .sh 入口仅保留兼容包装，不再承载服务管理逻辑。
+
+需要更新网关代码时可加 `--restart`；生成任务正在运行时会拒绝重启，不会强制杀死未知服务，也不会主动重启已就绪的模型进程。云平台的实例启动命令应指向这个 Python 入口，脚本不会自行创建或重启云实例。
+
+完整文件与说明位于 `services/tela-gateway/README-startup.md`。Linux 下可运行 Python unittest 验证启动、重复启动、退避及端口退出扫描；这些测试不调用 GPU。
+
+本次已部署至 GPU 实例，并从 Studio 服务器验证 `/health` 返回 200、`ready=true`，原生视频接口返回正常参数校验和收件编号；未自动重新提交用户失败的分镜。

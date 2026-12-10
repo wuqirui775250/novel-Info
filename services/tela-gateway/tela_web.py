@@ -1,5 +1,6 @@
 import base64, json, os, re, shutil, subprocess, threading, uuid
 from native_proxy import proxy_native
+from native_lifecycle import start_native_monitor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -88,6 +89,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404,b'{}')
 
 if __name__ == '__main__':
+    start_native_monitor(HERE, BIN, MODEL)
     host = os.environ.get('TELA_HOST', '127.0.0.1')
     port = int(os.environ.get('TELA_PORT', '8189'))
     ThreadingHTTPServer((host, port), Handler).serve_forever()

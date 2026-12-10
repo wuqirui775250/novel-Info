@@ -16,8 +16,29 @@
 
 ## 验证状态
 
-顺序生成、取消、失败后继续、请求归档、API 下载与收件编号相关测试通过；两个修改后的 JSX 组件通过 SWC 编译检查。服务器生产构建尚未完成，新 Studio 界面尚未完成上线验收。不要将源码推送视为部署成功。
+顺序生成、跨章节排序、取消、失败后继续、请求归档、API 下载与收件编号共 6 项测试通过。Linux 生产构建和类型检查通过；隔离镜像使用模拟 Tela 完成了选镜、顺序生成、任务产物下载及请求记录的端到端验证，没有调用真实 GPU。
+
+2026-12-10 已将功能版本 `c14ae21f225823d627a4eff7854859af3a61efeb` 部署为 `novel-info:20261210-tela-c14ae21`。线上页面、健康检查、新接口参数校验、页面脚本资源加载通过；原环境配置及数据挂载保留，项目、分镜、候选视频和任务记录数量与切换前一致。生产环境未额外提交 GPU 生成任务。
 
 ```sh
 node --test tests/shot-sequence.test.mjs tests/tela.test.mjs tests/tela-audit.test.mjs
+```
+
+## 本地构建与远程部署
+
+在有足够内存的 Linux Docker 环境中构建，通过构建参数保留 `/novel` 前缀：
+
+```sh
+docker build --build-arg NEXT_PUBLIC_IC_BASE_PATH=/novel \
+  --label org.opencontainers.image.revision=<功能提交SHA> \
+  -t novel-info:<版本> .
+```
+
+构建上下文需要预先准备 `vendor/openclaude/dist/sdk.mjs`（可运行 `node scripts/ensure-agent.mjs`）。镜像导出、上传及校验后，在目标服务器导入，避免在约 2GB 内存的生产机器编译。
+
+`scripts/deploy-built-image.py` 适配本次服务器部署：容器 `novel-info`、host 网络、内部端口 4600、前缀 `/novel`、Nginx 静态目录 `/var/www/infinite-creation-novel/static`。其他部署方式会被预检查拒绝。默认仅预检查；带 `--apply` 才会备份 SQLite 和容器配置、保留原挂载并切换新容器，启动或验收失败时尝试自动回退。备份保存在实例的 root 私有目录中。
+
+```sh
+python3 scripts/deploy-built-image.py --image novel-info:<版本> --revision <功能提交SHA>
+python3 scripts/deploy-built-image.py --image novel-info:<版本> --revision <功能提交SHA> --apply
 ```

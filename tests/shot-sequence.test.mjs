@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runShotSequence } from '../lib/agent/shot-sequence.js';
+import { runShotSequence, orderSelectedShots } from '../lib/agent/shot-sequence.js';
+
+test('cross-chapter selection follows chapter order before per-chapter shot numbers', () => {
+  const all = [{ id: 'b1', chapter: 'B', idx: 1 }, { id: 'a2', chapter: 'A', idx: 2 }, { id: 'a1', chapter: 'A', idx: 1 }];
+  assert.deepEqual(orderSelectedShots(all, ['b1', 'a2', 'a1'], [{ title: 'A' }, { title: 'B' }]).map(s => s.id), ['a1', 'a2', 'b1']);
+  assert.throws(() => orderSelectedShots(all, ['a1', 'missing'], []), /不存在/);
+  assert.throws(() => orderSelectedShots(all, ['a1', 'a1'], []), /重复/);
+});
 
 test('selected shots finish one at a time and continue after an individual failure', async () => {
   const events = [];

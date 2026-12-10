@@ -1,6 +1,7 @@
 // 无限・秩影：lemo-opuscar 代码电影工作台。
 // 交互：主页面只留风格库（卡片 + 分类筛选）；点「使用风格」弹创建表单弹窗；
 // 顶部右上角「生成记录」按钮弹记录弹窗（搜索/状态筛选/编辑/重新生成/删除/批量删除）。
+import { appUrl } from '../lib/paths.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AudioLines, Clapperboard, Eye, ExternalLink, History, Paperclip, Pencil, Play, Plus, RefreshCw, Send, Sparkles, Square, Terminal, Trash2, WandSparkles, X } from 'lucide-react';
 import { api, uploadForm } from '../lib/api.js';
@@ -163,7 +164,7 @@ export default function RankShadowPage() {
     try {
       const added = [];
       for (const m of s.materials || []) {
-        const res = await fetch(m.url);
+        const res = await fetch(appUrl(m.url));
         if (!res.ok) throw new Error('样例素材下载失败：' + (m.name || m.url));
         const blob = await res.blob();
         added.push(await uploadOne(new File([blob], m.name || 'sample', { type: blob.type || 'application/octet-stream' })));
@@ -675,7 +676,7 @@ export default function RankShadowPage() {
               >
                 <div className="aspect-[4/3] overflow-hidden bg-black/40">
                   <img
-                    src={'/api/opuscar/style-image?slug=' + s.slug}
+                    src={appUrl('/api/opuscar/style-image?slug=' + s.slug)}
                     alt={s.cn || s.slug}
                     loading="lazy"
                     className="h-full w-full object-cover"
@@ -1257,7 +1258,7 @@ export default function RankShadowPage() {
                     }
                   >
                     <div className="h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-black/40">
-                      <video src={s.video} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                      <video src={appUrl(s.video)} muted playsInline preload="metadata" className="h-full w-full object-cover" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13px] font-medium text-[var(--fg)]">{s.name || '（未命名）'}</div>
@@ -1280,7 +1281,7 @@ export default function RankShadowPage() {
                 {/* 成片播放：限制最大高度并禁止 iOS 自动全屏，小屏下不再撑满整屏 */}
                 <div className="flex w-full items-center justify-center overflow-hidden rounded-xl border border-[var(--line)] bg-black/40">
                   <video
-                    src={activeSample.video}
+                    src={appUrl(activeSample.video)}
                     controls
                     playsInline
                     preload="metadata"
@@ -1314,7 +1315,7 @@ export default function RankShadowPage() {
                       <div className="flex flex-wrap gap-1.5">
                         {refs.map((m, i) =>
                           PREVIEW_KINDS.has(m.type) && m.url ? (
-                            <MaterialTile key={i} kind={m.type} name={m.name} src={m.url} />
+                            <MaterialTile key={i} kind={m.type} name={m.name} src={appUrl(m.url)} />
                           ) : (
                             <span key={i} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--line)] bg-white/[0.03] px-2.5 text-[11.5px] text-[var(--fg-2)]">
                               <span className="truncate">[{KIND_LABEL[m.type] || '文件'}] {m.name}</span>

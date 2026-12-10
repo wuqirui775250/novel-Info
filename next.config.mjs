@@ -5,6 +5,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  basePath: process.env.NEXT_PUBLIC_IC_BASE_PATH || '',
   reactStrictMode: false,
   // 多实例（如 Studio 后端与经典后端同时运行）时用独立的构建目录，避免两个 Next dev
   // 共用 .next 互相覆盖路由产物（表现为 /api/* 间歇性 404/500）。

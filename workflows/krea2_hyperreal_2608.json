@@ -44,7 +44,7 @@
   },
   "97": {
     "inputs": {
-      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "clip_name": "qwen3vl/qwen3vl_4b_fp8_scaled.safetensors",
       "type": "krea2",
       "device": "default"
     },
@@ -55,7 +55,7 @@
   },
   "98": {
     "inputs": {
-      "unet_name": "krea2_turbo_fp8.safetensors",
+      "unet_name": "Krea-2/krea2_turbo_fp8_scaled.safetensors",
       "weight_dtype": "default"
     },
     "class_type": "UNETLoader",
@@ -88,7 +88,7 @@
   },
   "101": {
     "inputs": {
-      "lora_name": "realism_engine_krea2_v3.1.safetensors",
+      "lora_name": "Krea-2/realism_engine_krea2_v2.safetensors",
       "strength_model": 0.9000000000000001,
       "model": [
         "98",

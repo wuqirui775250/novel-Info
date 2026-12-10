@@ -19,7 +19,9 @@ RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
 COPY . .
-ENV NODE_ENV=production
+ARG NEXT_PUBLIC_IC_BASE_PATH=""
+ENV NODE_ENV=production \
+    NEXT_PUBLIC_IC_BASE_PATH=$NEXT_PUBLIC_IC_BASE_PATH
 RUN mkdir -p data logs \
     && pnpm build
 
@@ -35,7 +37,9 @@ FROM node:22-bookworm AS certs
 
 # 运行层：只保留生产依赖 + 运行时源码
 FROM node:22-bookworm-slim AS app
+ARG NEXT_PUBLIC_IC_BASE_PATH=""
 ENV NODE_ENV=production \
+    NEXT_PUBLIC_IC_BASE_PATH=$NEXT_PUBLIC_IC_BASE_PATH \
     PORT=4600 \
     NEXT_TELEMETRY_DISABLED=1 \
     PNPM_HOME=/pnpm \

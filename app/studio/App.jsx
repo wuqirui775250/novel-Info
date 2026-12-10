@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { appUrl } from './lib/paths.js';
 import { Clapperboard, Feather, Github, Image as ImageIcon, LayoutGrid, Mic2, Music4, Repeat2, Sparkles, UserRound, Video } from 'lucide-react';
 import { ToastProvider } from './components/toast.jsx';
 import BackToTop from './components/BackToTop.jsx';
 import SurveyPrompt from './components/SurveyPrompt.jsx';
 import TopBar from './components/TopBar.jsx';
 import ProjectsPage from './pages/ProjectsPage.jsx';
-import ProjectWorkspace from './pages/ProjectWorkspace.jsx';
-import SettingsPage from './pages/SettingsPage.jsx';
-import DigitalHumanPage from './pages/DigitalHumanPage.jsx';
-import ImageGenPage from './pages/ImageGenPage.jsx';
-import VideoGenPage from './pages/VideoGenPage.jsx';
-import MusicGenPage from './pages/MusicGenPage.jsx';
-import VoiceDesignPage from './pages/VoiceDesignPage.jsx';
-import VoiceClonePage from './pages/VoiceClonePage.jsx';
-import RankShadowPage from './pages/RankShadowPage.jsx';
-import NovelPage from './pages/NovelPage.jsx';
 import { useServerInfo } from './lib/hooks.js';
+
+const ProjectWorkspace = dynamic(() => import('./pages/ProjectWorkspace.jsx'));
+const SettingsPage = dynamic(() => import('./pages/SettingsPage.jsx'));
+const DigitalHumanPage = dynamic(() => import('./pages/DigitalHumanPage.jsx'));
+const ImageGenPage = dynamic(() => import('./pages/ImageGenPage.jsx'));
+const VideoGenPage = dynamic(() => import('./pages/VideoGenPage.jsx'));
+const MusicGenPage = dynamic(() => import('./pages/MusicGenPage.jsx'));
+const VoiceDesignPage = dynamic(() => import('./pages/VoiceDesignPage.jsx'));
+const VoiceClonePage = dynamic(() => import('./pages/VoiceClonePage.jsx'));
+const RankShadowPage = dynamic(() => import('./pages/RankShadowPage.jsx'));
+const NovelPage = dynamic(() => import('./pages/NovelPage.jsx'));
 
 // 左侧菜单：与经典界面保持一致，每种创作类型对应一个独立工作台。
 const MENU = [
@@ -53,7 +56,7 @@ function urlFor(state) {
     q.set('view', 'settings');
   }
   const s = q.toString();
-  return '/' + (s ? '?' + s : '');
+  return appUrl('/') + (s ? '?' + s : '');
 }
 
 export default function App() {
@@ -65,7 +68,7 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
-    fetch('/api/app-info')
+    fetch(appUrl('/api/app-info'))
       .then((r) => r.json())
       .then((j) => {
         if (!alive) return;

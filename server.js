@@ -14,6 +14,12 @@ import { startScheduler } from './lib/core/scheduler.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dev = process.env.NODE_ENV !== 'production';
 const app = next({ dev, dir: __dirname });
+const basePath = process.env.NEXT_PUBLIC_IC_BASE_PATH || '';
+function appPath(pathname) {
+  if (!basePath) return pathname;
+  if (pathname === basePath) return '/';
+  return pathname.startsWith(basePath + '/') ? pathname.slice(basePath.length) : '';
+}
 const handle = app.getRequestHandler();
 
 // 开源版没有账号体系：项目归属、展示库与角色权限相关逻辑已移除。
@@ -118,7 +124,7 @@ app.prepare().then(() => {
       return;
     }
     const proceed = () => {
-      if (url.pathname.startsWith('/files/')) {
+      if (appPath(url.pathname).startsWith('/files/')) {
       // 相对路径 -> data/ 下的绝对路径，并做路径穿越防护。
       // 只放开 data/projects/：data/ 根下还放着数据库（ic.db）等本不该对外暴露的文件，
       // 前台所有 /files 链接都是 /files/projects/<项目id>/... ，收窄到项目目录不影响功能。
@@ -127,7 +133,7 @@ app.prepare().then(() => {
       // 独立挂载（Docker volume），所以不能再按 DATA_DIR/projects 拼。
       let rel;
       try {
-        rel = decodeURIComponent(url.pathname.slice('/files/'.length));
+        rel = decodeURIComponent(appPath(url.pathname).slice('/files/'.length));
       } catch {
         res.writeHead(400).end();
         return;
@@ -175,7 +181,7 @@ app.prepare().then(() => {
       socket.destroy();
       return;
     }
-    if (url.pathname === '/ws') {
+    if (appPath(url.pathname) === '/ws') {
       wss.handleUpgrade(req, socket, head, (ws) => {
         // ws 的 'error' 必须有监听器：客户端发一个畸形帧（未掩码 / 非法 opcode / 非法 UTF-8 /
         // 超 maxPayload）就会触发它，而这里是「无订阅者的 emit」——全仓没有 wss.on('connection')，
@@ -185,7 +191,7 @@ app.prepare().then(() => {
         ws.on('error', (e) => logger.warn('WebSocket 客户端异常，已断开该连接：' + ((e && e.message) || e)));
         wss.emit('connection', ws, req);
       });
-    } else if (url.pathname.startsWith('/_next/')) {
+    } else if (appPath(url.pathname).startsWith('/_next/')) {
       upgradeHandler(req, socket, head);
     } else {
       socket.destroy();

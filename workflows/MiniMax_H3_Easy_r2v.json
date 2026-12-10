@@ -1,11 +1,11 @@
 {
   "1": {
     "inputs": {
-      "fl2va_model": "minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors",
-      "ref2va_model": "minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors",
-      "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-      "video_vae": "minimax_h3_video_vae_int8_convrot.safetensors",
-      "audio_vae": "minimax_h3_audio_vae_fp32.safetensors"
+      "fl2va_model": "minimax-h3-other/minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors",
+      "ref2va_model": "minimax-h3-other/minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors",
+      "text_encoder": "minimax-h3/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "video_vae": "minimax-h3/minimax_h3_video_vae_int8_convrot.safetensors",
+      "audio_vae": "minimax-h3/minimax_h3_audio_vae_fp32.safetensors"
     },
     "class_type": "MiniMaxH3EasyLoader",
     "_meta": {
@@ -219,21 +219,9 @@
       "title": "加载图像"
     }
   },
-  "18": {
-    "inputs": {
-      "model": [
-        "2",
-        0
-      ]
-    },
-    "class_type": "MiniMaxH3MemoryEfficientSageAttentionPatch",
-    "_meta": {
-      "title": "MiniMax H3 Mem Eff Sage Attention Patch"
-    }
-  },
   "24": {
     "inputs": {
-      "lora_name": "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors",
+      "lora_name": "minimax-h3/minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors",
       "strength_model": 1,
       "model": [
         "37",
@@ -243,22 +231,6 @@
     "class_type": "LoraLoaderModelOnly",
     "_meta": {
       "title": "LoRA加载器（仅模型）"
-    }
-  },
-  "25": {
-    "inputs": {
-      "clean_file_cache": true,
-      "clean_processes": true,
-      "clean_dlls": true,
-      "retry_times": 3,
-      "anything": [
-        "11",
-        0
-      ]
-    },
-    "class_type": "RAMCleanup",
-    "_meta": {
-      "title": "🎈RAM-Cleanup"
     }
   },
   "26": {
@@ -281,10 +253,10 @@
   },
   "37": {
     "inputs": {
-      "lora_name": "MysticXXX_MMH3-V4.safetensors",
+      "lora_name": "minimax-h3/MysticXXX_MMH3-V4.safetensors",
       "strength_model": 0.5,
       "model": [
-        "18",
+        "2",
         0
       ]
     },

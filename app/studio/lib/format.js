@@ -1,6 +1,8 @@
 // 开源版本地部署没有登录/宿主会话，媒体 URL 直接使用。
+import { appUrl } from './paths.js';
+
 export function withSession(url) {
-  return url;
+  return appUrl(url);
 }
 
 export function fileUrl(projectId, rel) {

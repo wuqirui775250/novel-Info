@@ -1,3 +1,4 @@
+import { appUrl } from '../lib/paths.js';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
@@ -242,7 +243,7 @@ export default function SkillPipelinePanel({ cfg, setCfg, setSavedCfg, onlyNode 
   async function handleExport() {
     setExporting(true);
     try {
-      const res = await fetch('/api/pipeline/export');
+      const res = await fetch(appUrl('/api/pipeline/export'));
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
         throw new Error(d.error || 'HTTP ' + res.status);

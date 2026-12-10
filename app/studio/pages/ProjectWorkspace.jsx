@@ -1,3 +1,4 @@
+import { appUrl } from '../lib/paths.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import {
@@ -148,7 +149,7 @@ export default function ProjectWorkspace({ id, initialTab = 'chapters', onBack, 
     };
 
     const connect = () => {
-      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + appUrl('/ws'));
       let loadPending = false;
       ws.onopen = () => {
         delay = 1000;

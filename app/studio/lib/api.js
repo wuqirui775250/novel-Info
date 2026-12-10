@@ -1,5 +1,5 @@
 // 与主应用同一套 API 契约；studio 通过 Vite 代理把这些请求转发到后端。
-const BASE = '';
+import { appUrl } from './paths.js';
 
 function headers(extra) {
   return extra || {};
@@ -11,7 +11,7 @@ async function req(method, url, body) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
   }
-  const res = await fetch(BASE + url, opts);
+  const res = await fetch(appUrl(url), opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || res.status + ' ' + res.statusText);
@@ -30,7 +30,7 @@ export const api = {
 // 二进制上传：素材替换 / 技能包 zip。保持与主界面相同的请求头约定。
 export async function uploadBinary(url, file, contentType) {
   const buf = await file.arrayBuffer();
-  const res = await fetch(BASE + url, {
+  const res = await fetch(appUrl(url), {
     method: 'POST',
     headers: headers({
       'Content-Type': contentType,
@@ -44,7 +44,7 @@ export async function uploadBinary(url, file, contentType) {
 }
 
 export async function uploadForm(url, formData) {
-  const res = await fetch(BASE + url, { method: 'POST', headers: headers({}), body: formData });
+  const res = await fetch(appUrl(url), { method: 'POST', headers: headers({}), body: formData });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
   return data;

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, Clapperboard, Clock, Download, Film, Hash, Package, Pencil, Play, Plus, Wand2, X } from 'lucide-react';
+import { ChevronDown, Clapperboard, Clock, Download, Film, Hash, Package, Pencil, Play, Plus, Shuffle, Wand2, X } from 'lucide-react';
 import { api, uploadForm } from '../lib/api.js';
 import CostButton from '../components/CostButton.jsx';
 import { fileUrl, STATUS_TEXT, withSession } from '../lib/format.js';
@@ -24,21 +24,53 @@ const SHOT_MODE_OPTIONS = [
 ];
 
 export default function ShotsPage({ projectId, chapters = [], cursorId, onCursorChange, running = false, jobs = [], onRefresh, readOnly = false, canEdit = true, canGenerate = true, canExport = true, features = {} }) {
+  const randomSeed = () => String(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER));
   const toast = useToast();
   const [shots, setShots] = useState([]);
   const [selectedShots, setSelectedShots] = useState([]);
   useEffect(() => { setSelectedShots([]); }, [projectId]);
 
-  async function generateSelected() {
-    if (!selectedShots.length) return;
-    setSubmitting('batch');
+  const [seedDialog, setSeedDialog] = useState(null);
+
+  function openBatchSeedDialog() {
+    const selected = shots.filter((s) => selectedShots.includes(s.id));
+    if (!selected.length) return;
+    setSeedDialog({ kind: 'batch', shotIds: selected.map((s) => s.id), seeds: Object.fromEntries(selected.map((s) => [s.id, ''])) });
+  }
+
+  function openSingleSeedDialog(shotId, append = true) {
+    setSeedDialog({ kind: 'single', shotId, append, seed: '' });
+  }
+
+  async function submitSeedDialog() {
+    if (!seedDialog) return;
+    setSubmitting(seedDialog.kind === 'batch' ? 'batch' : seedDialog.shotId);
     try {
-      await api.post('/api/projects/' + projectId + '/shots/generate-selected', { shotIds: selectedShots });
-      toast.success('已加入任务队列，将按分镜顺序生成并保留旧候选');
-      setSelectedShots([]);
+      if (seedDialog.kind === 'batch') {
+        const seeds = Object.fromEntries(Object.entries(seedDialog.seeds || {}).filter(([, value]) => String(value ?? '').trim() !== '').map(([id, value]) => [id, Number(value)]));
+        await api.post('/api/projects/' + projectId + '/shots/generate-selected', { shotIds: seedDialog.shotIds, seeds });
+        toast.success('已加入任务队列，将按分镜顺序生成并保留旧候选');
+        setSelectedShots([]);
+      } else {
+        const seedText = String(seedDialog.seed ?? '').trim();
+        const job = await api.post('/api/projects/' + projectId + '/shots/' + seedDialog.shotId + '/regenerate', {
+          seed: seedText === '' ? undefined : Number(seedText), feedback: feedback[seedDialog.shotId] || undefined, render: true, append: !!seedDialog.append,
+        });
+        if (job && job.id) setLocalJobs((prev) => ({ ...prev, [seedDialog.shotId]: { job, at: Date.now() } }));
+        toast.success(seedDialog.append ? '已提交生成候选' : '已提交重生成');
+        setFeedback((f) => ({ ...f, [seedDialog.shotId]: '' }));
+        setShots((list) => list.map((x) => (x.id === seedDialog.shotId ? { ...x, status: 'generating', error: '' } : x)));
+        setTimeout(loadShots, 2000);
+      }
+      setSeedDialog(null);
       onRefresh?.();
     } catch (e) { toast.error(e.message); }
-    finally { setSubmitting(null); }
+    finally { setSubmitting(''); }
+  }
+
+  async function generateSelected() {
+    if (!selectedShots.length) return;
+    openBatchSeedDialog();
   }
   const [assets, setAssets] = useState([]);
   const [project, setProject] = useState(null);
@@ -187,14 +219,14 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
     return '全能参考';
   };
 
-  async function regen(shotId, render = true, append = false) {
+  async function regen(shotId, render = true, append = false, seed) {
     if (submitting) return;
     if (submitLockRef.current.has(shotId)) return;
     submitLockRef.current.add(shotId);
     const fb = (feedback[shotId] || '').trim();
     setSubmitting(shotId);
     try {
-      const job = await api.post('/api/projects/' + projectId + '/shots/' + shotId + '/regenerate', { feedback: fb || undefined, render, append });
+      const job = await api.post('/api/projects/' + projectId + '/shots/' + shotId + '/regenerate', { feedback: fb || undefined, render, append, seed: seed === undefined ? undefined : Number(seed) });
       if (job && job.id) setLocalJobs((prev) => ({ ...prev, [shotId]: { job, at: Date.now() } }));
       toast.success(append ? '已提交生成候选' : (render ? '已提交重生成' : '已提交：仅 LLM 改写提示词，不渲染视频'));
       if (fb) setFeedback((f) => ({ ...f, [shotId]: '' }));
@@ -217,7 +249,7 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
 
   function onRegen(shotId) {
     if ((feedback[shotId] || '').trim()) setAsk(shotId);
-    else regen(shotId, true, true);
+    else openSingleSeedDialog(shotId, true);
   }
 
   // 勾选一条候选作为「导出用」：后端会同步 shots.video_path，导出/打包无需改链路。
@@ -1092,7 +1124,7 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
               onClick={() => {
                 const id = ask;
                 setAsk(null);
-                regen(id, true, true);
+                openSingleSeedDialog(id, true);
               }}
             >
               改写后生成候选
@@ -1106,6 +1138,71 @@ export default function ShotsPage({ projectId, chapters = [], cursorId, onCursor
             {ask ? feedback[ask] || '' : ''}
           </div>
           <p className="m-0 text-[12.5px] leading-relaxed text-[var(--fg-3)]">LLM 改写完成后，是否继续生成一条候选视频（追加，保留已有候选）？</p>
+        </div>
+      </Modal>
+
+      <Modal
+        open={!!seedDialog}
+        onOpenChange={(o) => !o && setSeedDialog(null)}
+        title={seedDialog?.kind === 'batch' ? '连续生成：设置每镜随机种子' : '生成分镜：设置随机种子'}
+        size={seedDialog?.kind === 'batch' ? 'lg' : 'md'}
+        footer={
+          <>
+            <Button variant="ghost" size="md" onClick={() => setSeedDialog(null)}>取消</Button>
+            <Button variant="primary" size="md" loading={!!submitting} disabled={!!submitting} onClick={submitSeedDialog}>
+              <Play size={13} /> 开始生成
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p className="m-0 text-[12px] leading-relaxed text-[var(--fg-3)]">
+            留空时由系统自动随机；填写数字后可复现相同的生成种子。点击随机按钮只会填入数字，不会立即提交。
+          </p>
+          {seedDialog?.kind === 'batch' ? (
+            <>
+              <div className="flex justify-end">
+                <Button size="xs" variant="secondary" onClick={() => setSeedDialog((d) => ({ ...d, seeds: Object.fromEntries(d.shotIds.map((id) => [id, randomSeed()])) }))}>
+                  <Shuffle size={12} /> 全部随机
+                </Button>
+              </div>
+              <div className="flex max-h-[360px] flex-col gap-2 overflow-y-auto pr-1">
+                {seedDialog.shotIds.map((id) => {
+                  const shot = shots.find((s) => s.id === id);
+                  return (
+                    <div key={id} className="flex items-center gap-2 rounded-lg border border-[var(--line)] bg-white/[0.02] p-2">
+                      <span className="w-16 shrink-0 font-mono text-[11px] text-[var(--fg-3)]">#{String(shot?.idx ?? '').padStart(2, '0')}</span>
+                      <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--fg-2)]">{shot?.scene_name || '未命名镜头'}</span>
+                      <Input
+                        value={seedDialog.seeds[id] ?? ''}
+                        onChange={(e) => setSeedDialog((d) => ({ ...d, seeds: { ...d.seeds, [id]: e.target.value.replace(/[^0-9]/g, '') } }))}
+                        placeholder="自动随机"
+                        inputMode="numeric"
+                        className="h-8 w-44 font-mono text-[12px]"
+                      />
+                      <Button size="iconSm" variant="ghost" title="随机生成种子" aria-label="随机生成种子" onClick={() => setSeedDialog((d) => ({ ...d, seeds: { ...d.seeds, [id]: randomSeed() } }))}>
+                        <Shuffle size={13} />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Input
+                value={seedDialog?.seed ?? ''}
+                onChange={(e) => setSeedDialog((d) => ({ ...d, seed: e.target.value.replace(/[^0-9]/g, '') }))}
+                placeholder="自动随机"
+                inputMode="numeric"
+                className="font-mono"
+                autoFocus
+              />
+              <Button size="sm" variant="secondary" onClick={() => setSeedDialog((d) => ({ ...d, seed: randomSeed() }))}>
+                <Shuffle size={13} /> 随机
+              </Button>
+            </div>
+          )}
         </div>
       </Modal>
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { Shots, Projects } from '@/lib/core/index.js';
 import { startSelectedShotVideoJob, activeJobOfChapter } from '@/lib/agent/index.js';
 import { broadcast } from '@/lib/ws.js';
+import { normalizeShotSeeds } from '@/lib/core/seed.js';
 
 export const dynamic = 'force-dynamic';
 export async function POST(req, { params }) {
@@ -16,6 +17,7 @@ export async function POST(req, { params }) {
   if (shots.some(s => activeJobOfChapter(id, s.chapter)))
     return NextResponse.json({ error: '所选章节已有任务，请等待结束或先停止' }, { status: 409 });
   try {
-    return NextResponse.json(startSelectedShotVideoJob({ projectId: id, shotIds: ids, onProgress: broadcast }));
+    const seeds = normalizeShotSeeds(body?.seeds, ids);
+    return NextResponse.json(startSelectedShotVideoJob({ projectId: id, shotIds: ids, seeds, onProgress: broadcast }));
   } catch (e) { return NextResponse.json({ error: e.message }, { status: 400 }); }
 }
